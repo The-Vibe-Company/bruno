@@ -226,6 +226,26 @@ export const ModifierSujet = z.object({
   lien: z.string().trim().url().max(500).nullish(),
 });
 
+/* ------------------------------------------------------------------ le Perso */
+
+/** Une ligne de Perso : un texte, coché ou non. Seul son propriétaire la voit. */
+export const Perso = z.object({
+  id: uuid,
+  texte: z.string(),
+  faitLe: z.string().nullable(),
+  createdAt: z.string(),
+});
+
+export const PoserPerso = z.object({
+  texte: z.string().trim().min(1, "Une ligne vide ne se rappelle de rien").max(500),
+});
+
+/** La reformuler, la cocher, la décocher. */
+export const ModifierPerso = z.object({
+  texte: z.string().trim().min(1).max(500).optional(),
+  fait: z.boolean().optional(),
+});
+
 /* ------------------------------------------------------------------ les jetons d'agent */
 
 /** Nommer un jeton : « Grok de Stan ». C'est tout ce qu'on demande. */

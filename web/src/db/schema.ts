@@ -302,6 +302,28 @@ export const sujet = pgTable("sujet", {
   index("sujet_semaine").on(t.spaceId, t.lundi, t.rubrique),
 ]);
 
+/* ------------------------------------------------------------------ le Perso */
+
+/**
+ * Une ligne de Perso : ce qu'un Membre veut se rappeler, et que **lui seul** voit. C'est la seule
+ * exception au « tout le monde voit tout » de Bruno, et c'est pour ça qu'elle n'est pas une Tâche :
+ * ni Bucket, ni Assigné, ni Engagement, ni Relance. Un texte, qu'on coche ou qu'on retire.
+ * Aucune requête ne lit cette table sans filtrer sur `membre_id` — c'est toute sa règle.
+ */
+export const perso = pgTable("perso", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  spaceId: uuid("space_id").notNull().references(() => space.id, { onDelete: "cascade" }),
+  /** À qui elle est. Personne d'autre ne la lit, ne la coche, ne la retire. */
+  membreId: uuid("membre_id").notNull().references(() => membre.id, { onDelete: "cascade" }),
+  texte: text("texte").notNull(),
+  /** Quand on l'a cochée ; nul tant qu'elle reste à faire. */
+  faitLe: timestamp("fait_le", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("perso_texte_non_vide", sql`length(btrim(${t.texte})) > 0`),
+  index("perso_membre").on(t.membreId, t.createdAt),
+]);
+
 
 /* ------------------------------------------------------------------ les Relances qui arrivent */
 
