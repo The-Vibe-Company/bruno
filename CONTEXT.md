@@ -22,9 +22,19 @@ _Avoid_: Workspace, projet, équipe, board
 
 **Membre**:
 Une personne de l'entreprise ayant accès à l'Espace. Tous les Membres ont exactement les
-mêmes droits : voir tout, éditer tout, supprimer tout. Un Membre a un type — `humain`
+mêmes droits : voir tout, éditer tout, supprimer tout — sauf le Perso de chacun. Un Membre a un type — `humain`
 aujourd'hui, `agent` un jour — mais seuls les humains existent pour l'instant.
 _Avoid_: Utilisateur, compte, admin, rôle
+
+**Perso**:
+La liste de ce qu'un Membre veut se rappeler, et que **lui seul voit** — la seule exception au
+« tout le monde voit tout » (30 novembre 2026, demandé par Antoine). Rappeler le garagiste, relire
+un bail, préparer l'entretien de quelqu'un : ce qui n'a rien à faire sous les yeux des autres.
+Ce n'est **pas** une Tâche : ni Bucket, ni Assigné, ni Engagement, ni Report, ni Relance, et elle
+n'apparaît ni au Board, ni au Daily, ni dans Fait. Un texte, qu'on coche ou qu'on retire. Elle vit
+dans un tiroir qu'on ouvre depuis le rail, ou de la touche P, sur n'importe quelle page. Pour un
+autre Membre, une ligne de Perso n'existe pas : l'API la dit introuvable, pas interdite.
+_Avoid_: Todo, tâche privée, note, mémo
 
 **Assigné**:
 Le Membre unique responsable d'une Tâche. Zéro ou un, jamais plus. Une Tâche sans Assigné

@@ -1,7 +1,8 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Cadenas, Tiroir } from "@/perso/Tiroir";
 import { Pouls } from "./Pouls";
 
 /**
@@ -39,6 +40,20 @@ function Infobulle({ children }: { children: ReactNode }) {
 export function Rail({ initiale, avatar }: { initiale: string; avatar?: string | null }) {
   const chemin = usePathname();
   const actif = (href: string) => (href === "/" ? chemin === "/" : chemin.startsWith(href));
+  const [perso, setPerso] = useState(false);
+  const fermerPerso = useCallback(() => setPerso(false), []);
+  // « P » ouvre et ferme le Perso, de n'importe où — sauf quand on est en train d'écrire.
+  useEffect(() => {
+    const touche = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "p" || e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+      const cible = e.target as HTMLElement | null;
+      if (cible?.closest("input, textarea, select, [contenteditable=''], [contenteditable='true'], [role='dialog']")) return;
+      e.preventDefault();
+      setPerso((o) => !o);
+    };
+    window.addEventListener("keydown", touche);
+    return () => window.removeEventListener("keydown", touche);
+  }, []);
   return (
     <aside className="flex w-14 flex-none flex-col items-center gap-1.5 border-r border-bord-2 py-4">
       <Link href="/" aria-label="Bruno" className="mb-5 flex h-[30px] w-[30px] items-center justify-center rounded-lg bg-accent text-[19px] font-semibold leading-none tracking-tighter text-sur-accent">
@@ -55,6 +70,13 @@ export function Rail({ initiale, avatar }: { initiale: string; avatar?: string |
       ))}
       {/* Qui d'autre est là, juste au-dessus de soi : le rail est la seule chose qui ne change jamais de page. */}
       <div className="mt-auto" />
+      {/* Le Perso, à part des pages : c'est un tiroir, pas un endroit où l'on va. */}
+      <button onClick={() => setPerso((o) => !o)} aria-label="Perso" aria-expanded={perso} aria-keyshortcuts="P"
+        className={`group relative mb-1.5 flex h-9 w-9 items-center justify-center rounded-lg ${perso ? "bg-accent-voile text-accent" : "text-texte-faible hover:bg-surface-2 hover:text-texte"}`}>
+        <Cadenas taille={17} />
+        <Infobulle>Perso <span className="ml-1 text-texte-faible">P</span></Infobulle>
+      </button>
+      <Tiroir ouvert={perso} onFermer={fermerPerso} />
       <Pouls />
       <Link href="/reglages" prefetch aria-label="Mon compte" className="group relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-bord-faible text-xs font-medium">
         <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full">

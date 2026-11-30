@@ -162,6 +162,13 @@
       "when": 1794993910516,
       "tag": "0022_connexion_echangee",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796043396065,
+      "tag": "0023_perso",
+      "breakpoints": true
     }
   ]
 }

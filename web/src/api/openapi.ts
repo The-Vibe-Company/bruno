@@ -18,6 +18,7 @@ const composants = {
   Sur: C.Sur, AffectationsMembre: C.AffectationsMembre, PoserAffectation: C.PoserAffectation,
   Recurrence: C.Recurrence, PoserRecurrence: C.PoserRecurrence, ModifierMoi: C.ModifierMoi,
   Sujet: C.Sujet, PoserSujet: C.PoserSujet, ModifierSujet: C.ModifierSujet, FiltreSujets: C.FiltreSujets,
+  Perso: C.Perso, PoserPerso: C.PoserPerso, ModifierPerso: C.ModifierPerso,
   CreerJeton: C.CreerJeton, JetonApi: C.JetonApi, JetonEmis: C.JetonEmis,
   Agenda: C.Agenda, AjouterLienAgenda: C.AjouterLienAgenda, ColorerAgenda: C.ColorerAgenda, PeriodeAgendas: C.PeriodeAgendas,
   Evenement: C.Evenement, LectureAgendas: C.LectureAgendas,
@@ -318,6 +319,22 @@ export function documentOpenApi() {
         parameters: [idTache],
         patch: { summary: "Changer à qui il est, ou ce qu'il dit", requestBody: corps("ModifierSujet"), responses: { 200: { description: "Le Sujet", content: { "application/json": { schema: ref("Sujet") } } } } },
         delete: { summary: "Retirer un Sujet", responses: { 204: { description: "Retiré" } } },
+      },
+      "/api/perso": {
+        get: {
+          summary: "Mon Perso",
+          description: "Ce que le Membre qui parle veut se rappeler, et que lui seul voit — la seule exception au « tout le monde voit tout ». Le reste à faire d'abord, dans l'ordre où on l'a noté ; le coché ensuite.",
+          responses: { 200: { description: "Mes lignes", content: { "application/json": { schema: { type: "array", items: ref("Perso") } } } } },
+        },
+        post: { summary: "Noter une ligne dans mon Perso", requestBody: corps("PoserPerso"), responses: { 200: { description: "La ligne", content: { "application/json": { schema: ref("Perso") } } } } },
+      },
+      "/api/perso/{id}": {
+        parameters: [idTache],
+        patch: { summary: "La reformuler, la cocher, la décocher", requestBody: corps("ModifierPerso"), responses: { 200: { description: "La ligne", content: { "application/json": { schema: ref("Perso") } } }, 404: { description: "Introuvable — y compris celle d'un autre" } } },
+        delete: { summary: "Retirer une ligne", responses: { 204: { description: "Retirée" }, 404: { description: "Introuvable — y compris celle d'un autre" } } },
+      },
+      "/api/perso/cochees": {
+        delete: { summary: "Retirer tout ce que j'ai coché", responses: { 204: { description: "Le ménage est fait" } } },
       },
       "/api/taches/{id}/rouvrir": {
         parameters: [idTache],
