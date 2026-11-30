@@ -1,0 +1,48 @@
+web/src/db/schema.ts
+  s_12dc01e65f88a1::t_97f57e012edb6d 305-326
+web/src/app/(bruno)/Rail.tsx
+  s_12dc01e65f88a1::t_145f9bc00282fb 4-5,43-56,73-79
+web/src/api/perso.ts
+  s_12dc01e65f88a1::t_609767fc49ed9b 1-62
+web/src/app/api/perso/[id]/route.ts
+  s_12dc01e65f88a1::t_6239dbaf665405 1-7
+web/src/api/openapi.ts
+  s_12dc01e65f88a1::t_214f974fb141b7 21,323-338
+web/src/app/api/perso/cochees/route.ts
+  s_12dc01e65f88a1::t_6239dbaf665405 1-5
+web/src/app/api/perso/route.ts
+  s_12dc01e65f88a1::t_6239dbaf665405 1-7
+web/src/api/contrat.ts
+  s_12dc01e65f88a1::t_9e26a16f75144a 229-248
+CONTEXT.md
+  s_12dc01e65f88a1::t_1ff524b1dbfc79 25,29-37
+  s_12dc01e65f88a1::t_f2b7dcab82ecf7 38
+web/src/perso/Tiroir.tsx
+  s_12dc01e65f88a1::t_22d49a09fd88c4 1-17,21-26,28-29,38-67,69-71,76-94,96-211
+  s_12dc01e65f88a1::t_00897de5a0b364 68,72-75,95
+  s_12dc01e65f88a1::t_20c9a8aec16916 18-20,27,30-37
+web/src/api/perso.test.ts
+  s_12dc01e65f88a1::t_8714898e71bdb9 1-71
+web/drizzle/0023_perso.sql
+  s_12dc01e65f88a1::t_bafed90f1d5922 1-13
+web/drizzle/meta/0023_snapshot.json
+  s_12dc01e65f88a1::t_603f40299fe61f 1-2285
+web/drizzle/meta/_journal.json
+  s_12dc01e65f88a1::t_eb5fd1a6d9c3fb 165-171
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f1473340214f4dad3cdf017ff0c24f9f1bdbd952",
+  "prompts": {},
+  "sessions": {
+    "s_12dc01e65f88a1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4c82d38c-62db-478d-81e0-666ab4ea8f1f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Zewed <dewez.antoine2@gmail.com>"
+    }
+  }
+}
