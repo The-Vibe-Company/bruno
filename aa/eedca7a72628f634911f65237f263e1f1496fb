@@ -1,0 +1,67 @@
+CONTEXT.md
+  s_d27b8923656aae::t_2308276fdb6878 166-186
+web/drizzle/0024_planning.sql
+  s_d27b8923656aae::t_7bbfc89a110dea 1-28
+web/drizzle/meta/0024_snapshot.json
+  s_d27b8923656aae::t_418c9a04f00bd5 1-2500
+web/drizzle/meta/_journal.json
+  s_d27b8923656aae::t_01640864f0fdbf 172-178
+web/src/api/contrat.ts
+  s_d27b8923656aae::t_340ba1abdf5ac5 169-196
+web/src/api/openapi.ts
+  s_d27b8923656aae::t_a28bba15861398 25-26,306-329
+web/src/api/planning.test.ts
+  s_d27b8923656aae::t_0fa4abe1960a08 1-86
+web/src/api/planning.ts
+  s_d27b8923656aae::t_579d51d62ca878 1-135
+web/src/app/(bruno)/Pouls.tsx
+  s_d27b8923656aae::t_30465924285b6c 9-10
+web/src/app/(bruno)/Rail.tsx
+  s_d27b8923656aae::t_765441bf825f4f 20-21,41-43,64-65
+web/src/app/(bruno)/planning/[id]/page.tsx
+  s_d27b8923656aae::t_e017bc5cd514f4 1-90
+web/src/app/(bruno)/planning/page.tsx
+  s_d27b8923656aae::t_80cb26d4fa59a9 1-89
+web/src/app/api/jalons/[id]/route.ts
+  s_d27b8923656aae::t_722229641edcfd 1-6
+web/src/app/api/jalons/route.ts
+  s_d27b8923656aae::t_20e8e1fe18d6d6 1-5
+web/src/app/api/phases/[id]/route.ts
+  s_d27b8923656aae::t_6c29df8496a464 1-6
+web/src/app/api/phases/route.ts
+  s_d27b8923656aae::t_3ba4f09d729d05 1-5
+web/src/app/api/planning/route.ts
+  s_d27b8923656aae::t_5438dd71b8b2bd 1-6
+web/src/db/schema.ts
+  s_d27b8923656aae::t_2db9cde335aa9d 98-138
+web/src/planning/Editeur.tsx
+  s_d27b8923656aae::t_540866d13f0153 1-177
+web/src/planning/FormeJalon.tsx
+  s_d27b8923656aae::t_09ad9915e741cb 1-41
+web/src/planning/Grille.tsx
+  s_d27b8923656aae::t_cbc56356057266 1-177
+web/src/planning/Navigation.tsx
+  s_d27b8923656aae::t_91434b0a408cac 1-31
+web/src/planning/NouveauProjet.tsx
+  s_d27b8923656aae::t_392efe6254c8fa 1-51
+web/src/planning/semaines.test.ts
+  s_d27b8923656aae::t_acd79165e92786 1-34
+web/src/planning/semaines.ts
+  s_d27b8923656aae::t_3055c8f3e48a54 1-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "aaeedca7a72628f634911f65237f263e1f1496fb",
+  "prompts": {},
+  "sessions": {
+    "s_d27b8923656aae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a398a40-8545-4dd9-b59e-2d574ff4802f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Zewed <dewez.antoine2@gmail.com>"
+    }
+  }
+}
