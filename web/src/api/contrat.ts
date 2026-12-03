@@ -166,6 +166,34 @@ export const AjouterAffectation = z.object({
 });
 export const ActiverAffectation = z.object({ actif: z.boolean() });
 
+/* ------------------------------------------------------------------ le Planning */
+
+/** Les trois sortes de Jalons : la forme les distingue sur la grille (losange, rond, carré). */
+export const TypeJalon = z.enum(["livrable", "facturation", "comite"]);
+export const Phase = z.object({ id: uuid, projetId: uuid, nom: z.string(), debut: jour, fin: jour });
+export const Jalon = z.object({ id: uuid, projetId: uuid, nom: z.string(), type: TypeJalon, semaine: jour });
+/** N'importe quel jour est accepté : il est ramené au lundi de sa semaine. */
+export const PoserPhase = z.object({
+  projetId: uuid,
+  nom: z.string().trim().min(1, "Un nom").max(80),
+  debut: jour,
+  fin: jour,
+}).refine((p) => p.fin >= p.debut, { message: "La fin est avant le début.", path: ["fin"] });
+export const ModifierPhase = z.object({
+  nom: z.string().trim().min(1, "Un nom").max(80),
+  debut: jour,
+  fin: jour,
+}).refine((p) => p.fin >= p.debut, { message: "La fin est avant le début.", path: ["fin"] });
+export const PoserJalon = z.object({ projetId: uuid, nom: z.string().trim().min(1, "Un nom").max(80), type: TypeJalon, semaine: jour });
+export const ModifierJalon = z.object({ nom: z.string().trim().min(1, "Un nom").max(80), type: TypeJalon, semaine: jour });
+/** Un Projet vu par le Planning : ses Phases, ses Jalons, et sa durée totale (null sans dates). */
+export const ProjetPlanning = z.object({
+  id: uuid, nom: z.string(), couleur: z.string(), actif: z.boolean(),
+  phases: z.array(Phase), jalons: z.array(Jalon),
+  etendue: z.object({ debut: jour, fin: jour }).nullable(),
+});
+export const FiltrePlanning = z.object({ termines: z.enum(["0", "1"]).optional() });
+
 export const Sur = z.object({ id: uuid, affectationId: uuid, nom: z.string(), couleur: z.string(), depuis: jour, jusqu: jour.nullable() });
 export const AffectationsMembre = z.object({ membreId: uuid, nom: z.string(), affectations: z.array(Sur) });
 /** « Aujourd'hui je suis sur MONKA. » Sans `membreId`, c'est moi. Sans `debut`, c'est aujourd'hui. */

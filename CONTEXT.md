@@ -163,6 +163,27 @@ Client *et* sur des Projets ; les deux listes sont indépendantes, et un Projet 
 nom d'un Client. Comme lui, un Projet ne se pose jamais sur une Tâche.
 _Avoid_: Chantier, mission, epic, initiative
 
+**Planning**:
+Les Projets de l'entreprise semaine par semaine (3 décembre 2026, demandé par Antoine) : une ligne
+par Projet, de sa première à sa dernière semaine, avec ses Jalons dessus ; un clic ouvre le Projet,
+une ligne par Phase. On y lit la charge de la boîte au nombre de Projets qui se chevauchent. Un
+Projet du Planning **est** un Projet de Bruno — même nom, même couleur, même liste dans les
+Réglages — et un Projet désactivé y compte comme terminé. Pas de personnes ni de jours pour
+l'instant. Comme partout, tout Membre voit tout et modifie tout. Toute semaine se range par la
+date de son lundi : jamais de « S1 » propre à une offre, deux Projets doivent se comparer.
+_Avoid_: Gantt (à l'écran), roadmap, plan de charge
+
+**Phase**:
+Une période d'un Projet sur le Planning, d'une semaine à une autre, incluses. Les Phases d'un même
+Projet peuvent se chevaucher (l'UX commence avant la fin du cadrage).
+_Avoid_: Lot, étape, sprint, tâche
+
+**Jalon**:
+Un repère d'une semaine sur un Projet, de trois sortes et trois seulement : **livrable**
+(losange), **facturation** (rond), **comité ou validation** du client (carré). Ce n'est pas une
+Tâche : rien à cocher, pas d'Assigné.
+_Avoid_: Milestone, échéance, deadline
+
 **Fichier**:
 Ce qu'on pose sur une Tâche pour montrer ou transmettre : une capture d'écran, une photo d'un
 tableau blanc, un devis en PDF. On le colle, on le dépose, ou on le choisit. Image (PNG, JPEG,

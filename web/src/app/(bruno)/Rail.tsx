@@ -17,9 +17,8 @@ const ENTREES: { href: string; libelle: string; icone: ReactNode }[] = [
   { href: "/weekly", libelle: "Weekly", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="1.5" y="3" width="15" height="13" rx="2" /><path d="M1.5 7h15M6 1.5v3M12 1.5v3" /><circle cx="6" cy="11" r="1.1" fill="currentColor" stroke="none" /></svg> },
   // Les agendas de chacun, côte à côte : qui est en réunion, qui est libre.
   { href: "/calendrier", libelle: "Calendrier", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="1.5" y="3" width="15" height="13" rx="2" /><path d="M1.5 7h15M6 1.5v3M12 1.5v3M6 10v3.5M9 10v3.5M12 10v3.5" /></svg> },
-  // Nos Clients vus comme des dossiers : où on en est avec chacun, et ce qu'on s'en est dit.
-  { href: "/clients", libelle: "Clients", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M2 5.5a2 2 0 0 1 2-2h2.6l1.4 2h5.6a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2z" /></svg> },
-  { href: "/fait", libelle: "Fait", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="9" cy="9" r="7" /><path d="M5.5 9.5l2.5 2.5 4.5-5" /></svg> },
+  // Les Projets de la boîte, semaine par semaine : phases, livrables, facturations, comités.
+  { href: "/planning", libelle: "Planning", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M2 3.5v11M2 14.5h14" /><path d="M4.5 5.5h6M7 9h7M5.5 12.5h4" strokeWidth="2" /></svg> },
   { href: "/recurrences", libelle: "Récurrences", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M15 9a6 6 0 1 1-1.8-4.3" /><path d="M15 2v4h-4" /></svg> },
   // Trois curseurs : des réglages, sans ambiguïté.
   { href: "/reglages", libelle: "Réglages", icone: <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"><path d="M2 4.5h14M2 9h14M2 13.5h14" /><circle cx="6" cy="4.5" r="1.8" fill="var(--fond)" /><circle cx="12" cy="9" r="1.8" fill="var(--fond)" /><circle cx="7.5" cy="13.5" r="1.8" fill="var(--fond)" /></svg> },
@@ -39,7 +38,9 @@ function Infobulle({ children }: { children: ReactNode }) {
 
 export function Rail({ initiale, avatar }: { initiale: string; avatar?: string | null }) {
   const chemin = usePathname();
-  const actif = (href: string) => (href === "/" ? chemin === "/" : chemin.startsWith(href));
+  // Fait n'a plus d'entrée à lui (3 décembre 2026) : on y va depuis le Board (« Tout voir »),
+  // donc le Board reste allumé quand on y est.
+  const actif = (href: string) => (href === "/" ? chemin === "/" || chemin.startsWith("/fait") : chemin.startsWith(href));
   const [perso, setPerso] = useState(false);
   const fermerPerso = useCallback(() => setPerso(false), []);
   // « P » ouvre et ferme le Perso, de n'importe où — sauf quand on est en train d'écrire.
@@ -60,8 +61,8 @@ export function Rail({ initiale, avatar }: { initiale: string; avatar?: string |
         B<span className="ml-px mt-2 inline-block h-1 w-1 rounded-full bg-sur-accent" />
       </Link>
       {ENTREES.map((e) => (
-        // `prefetch` : la page entière est préparée d'avance, pas seulement son squelette. Les six
-          // entrées sont toujours à l'écran, donc les six pages sont prêtes avant qu'on clique.
+        // `prefetch` : la page entière est préparée d'avance, pas seulement son squelette. Toutes les
+          // entrées sont toujours à l'écran, donc leurs pages sont prêtes avant qu'on clique.
           <Link key={e.href} href={e.href} prefetch aria-label={e.libelle} aria-current={actif(e.href) ? "page" : undefined}
           className={`group relative flex h-11 w-14 items-center justify-center border-l-2 ${actif(e.href) ? "border-accent text-texte" : "border-transparent text-texte-faible hover:text-texte"}`}>
           {e.icone}

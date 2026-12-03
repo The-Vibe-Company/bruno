@@ -22,6 +22,8 @@ const composants = {
   CreerJeton: C.CreerJeton, JetonApi: C.JetonApi, JetonEmis: C.JetonEmis,
   Agenda: C.Agenda, AjouterLienAgenda: C.AjouterLienAgenda, ColorerAgenda: C.ColorerAgenda, PeriodeAgendas: C.PeriodeAgendas,
   Evenement: C.Evenement, LectureAgendas: C.LectureAgendas,
+  Phase: C.Phase, Jalon: C.Jalon, PoserPhase: C.PoserPhase, ModifierPhase: C.ModifierPhase,
+  PoserJalon: C.PoserJalon, ModifierJalon: C.ModifierJalon, ProjetPlanning: C.ProjetPlanning,
 } as const;
 
 const ref = (nom: keyof typeof composants) => ({ $ref: `#/components/schemas/${nom}` });
@@ -300,6 +302,30 @@ export function documentOpenApi() {
       },
       "/api/projets/historique": {
         get: { summary: "Les Projets d'un Membre, fini compris", parameters: [{ name: "membreId", in: "query", schema: { type: "string", format: "uuid" } }], responses: { 200: { description: "Du plus récent au plus ancien", content: { "application/json": { schema: { type: "array", items: ref("Sur") } } } } } },
+      },
+      "/api/planning": {
+        get: {
+          summary: "Le Planning",
+          description: "Les Projets avec leurs Phases et leurs Jalons, du plus tôt au plus tard. Un Projet désactivé est terminé : il n'apparaît qu'avec termines=1.",
+          parameters: [{ name: "termines", in: "query", schema: { type: "string", enum: ["0", "1"] } }],
+          responses: { 200: { description: "Les Projets du Planning", content: { "application/json": { schema: { type: "array", items: ref("ProjetPlanning") } } } } },
+        },
+      },
+      "/api/phases": {
+        post: { summary: "Ajouter une Phase à un Projet", description: "Les jours sont ramenés au lundi de leur semaine.", requestBody: corps("PoserPhase"), responses: { 200: { description: "Le Projet du Planning", content: { "application/json": { schema: ref("ProjetPlanning") } } }, 422: { description: "La fin est avant le début" } } },
+      },
+      "/api/phases/{id}": {
+        parameters: [idTache],
+        put: { summary: "Modifier une Phase", requestBody: corps("ModifierPhase"), responses: { 200: { description: "Le Projet du Planning" } } },
+        delete: { summary: "Supprimer une Phase", responses: { 200: { description: "Le Projet du Planning" } } },
+      },
+      "/api/jalons": {
+        post: { summary: "Ajouter un Jalon à un Projet", description: "Livrable, facturation, ou comité et validation. Le jour est ramené au lundi de sa semaine.", requestBody: corps("PoserJalon"), responses: { 200: { description: "Le Projet du Planning", content: { "application/json": { schema: ref("ProjetPlanning") } } } } },
+      },
+      "/api/jalons/{id}": {
+        parameters: [idTache],
+        put: { summary: "Modifier un Jalon", requestBody: corps("ModifierJalon"), responses: { 200: { description: "Le Projet du Planning" } } },
+        delete: { summary: "Supprimer un Jalon", responses: { 200: { description: "Le Projet du Planning" } } },
       },
       "/api/sujets": {
         get: {
