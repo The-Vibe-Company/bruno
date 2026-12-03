@@ -6,8 +6,8 @@ import { derniereEcriture, surveillerEcritures } from "@/lib/ecritures";
 
 /** À quelle fréquence on annonce sa présence. La fenêtre du serveur est de vingt secondes. */
 const ANNONCE = 8000;
-const PAGES: Record<string, string> = { "/": "Sur le feu", "/daily": "le Daily", "/weekly": "le Weekly", "/fait": "Fait", "/recurrences": "les Récurrences", "/reglages": "les Réglages" };
-const ou = (page: string) => PAGES[page] ?? page;
+const PAGES: Record<string, string> = { "/": "Sur le feu", "/daily": "le Daily", "/weekly": "le Weekly", "/planning": "le Planning", "/fait": "Fait", "/recurrences": "les Récurrences", "/reglages": "les Réglages" };
+const ou = (page: string) => PAGES[page] ?? (page.startsWith("/planning/") ? "le Planning" : page);
 
 /**
  * Voir les autres travailler, en direct.

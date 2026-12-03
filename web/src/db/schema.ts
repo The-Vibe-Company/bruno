@@ -95,6 +95,47 @@ export const affectationMembre = pgTable("affectation_membre", {
   index("affectation_membre_courante").on(t.membreId, t.fin),
 ]);
 
+/* ------------------------------------------------------------------ le Planning */
+
+/**
+ * Le Planning : les Projets de l'entreprise semaine par semaine (3 décembre 2026, demandé par
+ * Antoine). Un Projet du Planning **est** un Projet de Bruno (la table `affectation`, genre
+ * `projet`) : même nom, même couleur, même liste dans les Réglages. On lui ajoute des Phases et
+ * des Jalons. Pas de personnes ni de jours pour l'instant.
+ *
+ * Toute semaine se range par la date de son **lundi**. Jamais de « S1 » relatif à une offre :
+ * deux Projets doivent se comparer sur la même grille.
+ */
+export const typeJalonEnum = pgEnum("type_jalon", ["livrable", "facturation", "comite"]);
+
+/** Une période d'un Projet, de la semaine `debut` à la semaine `fin` incluse. Elles peuvent se chevaucher. */
+export const phase = pgTable("phase", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  spaceId: uuid("space_id").notNull().references(() => space.id, { onDelete: "cascade" }),
+  projetId: uuid("projet_id").notNull().references(() => affectation.id, { onDelete: "cascade" }),
+  nom: text("nom").notNull(),
+  /** Lundi de la première semaine. */
+  debut: date("debut").notNull(),
+  /** Lundi de la dernière semaine, incluse. */
+  fin: date("fin").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [
+  check("phase_periode", sql`${t.fin} >= ${t.debut}`),
+  index("phase_projet").on(t.projetId),
+]);
+
+/** Un repère d'une semaine : un livrable, une facturation, un comité ou une validation du client. */
+export const jalon = pgTable("jalon", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  spaceId: uuid("space_id").notNull().references(() => space.id, { onDelete: "cascade" }),
+  projetId: uuid("projet_id").notNull().references(() => affectation.id, { onDelete: "cascade" }),
+  nom: text("nom").notNull(),
+  type: typeJalonEnum("type").notNull(),
+  /** Lundi de la semaine du Jalon. */
+  semaine: date("semaine").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [index("jalon_projet").on(t.projetId)]);
+
 /* ------------------------------------------------------------------ la Tâche */
 
 export const tache = pgTable("tache", {
