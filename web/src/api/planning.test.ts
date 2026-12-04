@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { db } from "@/db/client";
 import { affectation, space } from "@/db/schema";
 import { ErreurApi } from "./erreurs";
-import { ajouterJalon, ajouterPhase, lire, lister, modifierJalon, modifierPhase, supprimerJalon, supprimerPhase } from "./planning";
+import { ajouterJalon, ajouterPhase, compterMasques, lire, lister, modifierJalon, montrer, modifierPhase, supprimerJalon, supprimerPhase } from "./planning";
 import * as P from "./projets";
 
 const spaceId = randomUUID(); const autreSpace = randomUUID();
@@ -77,6 +77,24 @@ describe("le Planning", () => {
     expect((await lister(ctx, { termines: true })).map((p) => p.nom)).toContain("Fini");
     await P.activer(ctx, ush, false);
     expect((await lister(ctx)).map((p) => p.nom)).not.toContain("USH");
+  });
+
+  it("masque un Projet sans rien lui retirer, et l'y remet", async () => {
+    const m = await montrer(ctx, vide, false);
+    expect(m.auPlanning).toBe(false);
+    expect((await lister(ctx)).map((p) => p.nom)).not.toContain("Sans dates");
+    expect(await compterMasques(ctx)).toBe(1);
+    expect((await lister(ctx, { masques: true })).find((p) => p.nom === "Sans dates")?.auPlanning).toBe(false);
+    // Masqué n'est pas terminé : le Projet reste actif, donc dans le bandeau.
+    expect((await lire(ctx, vide)).actif).toBe(true);
+    await montrer(ctx, vide, true);
+    expect((await lister(ctx)).map((p) => p.nom)).toContain("Sans dates");
+    expect(await compterMasques(ctx)).toBe(0);
+  });
+
+  it("ne masque qu'un Projet de son Espace", async () => {
+    await expect(montrer({ spaceId: autreSpace }, vide, false)).rejects.toThrow("Projet introuvable");
+    await expect(montrer(ctx, client, false)).rejects.toThrow("Projet introuvable");
   });
 
   it("perd les Phases et les Jalons d'un Projet supprimé", async () => {

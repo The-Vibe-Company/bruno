@@ -1,42 +1,121 @@
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import type { TypeJalon } from "@/api/planning";
+import type { Jalon, Phase } from "@/api/planning";
+import { BulleJalon, BullePhase } from "./Bulle";
 import { FormeJalon, nomTypeJalon } from "./FormeJalon";
 import { dateLisible, ecartSemaines, jourMois, libelleSemaine, numeroSemaine, semaines, type Lundi } from "./semaines";
-
-export type JalonAffiche = { id: string; nom: string; type: TypeJalon; semaine: string };
 
 export type LigneGrille = {
   cle: string;
   entete: ReactNode;
   couleur: string;
   barre: { debut: string; fin: string } | null;
-  jalons: JalonAffiche[];
+  jalons: Jalon[];
   /** « projet » : barre épaisse (vue agence) ; « titre » : fine, jalons dessus ; « phase » : moyenne. */
   style: "projet" | "titre" | "phase";
   lien?: string;
-  /** Texte de la barre quand on l'ouvre au survol (le nom du projet ou de la phase). */
+  /** Le nom de ce que la barre représente : son infobulle, et le texte des liens. */
   libelle: string;
+  /** Ce qui s'écrit dans la barre, quand elle est assez large pour le dire. */
+  etiquette?: string;
+  /** Des semaines où un trait fin découpe la barre : le début de chaque Phase, sur la vue agence. */
+  reperes?: string[];
+  /** La barre est cette Phase : un clic l'ouvre pour la modifier. */
+  phase?: Phase;
+  /** Un clic sur un Jalon l'ouvre pour le modifier (sinon, il suit `lien`). */
+  jalonsModifiables?: boolean;
+  /** Une ligne en retrait : un Projet masqué qu'on a demandé à voir. */
+  attenue?: boolean;
 };
 
+/** Au-delà, les semaines ne tiennent plus en colonnes lisibles : la grille passe aux mois. */
+const SEUIL_DENSE = 30;
 const LARGEUR_GAUCHE = "17rem";
 const gabarit = (nb: number): CSSProperties => ({
-  gridTemplateColumns: `${LARGEUR_GAUCHE} repeat(${nb}, minmax(2.5rem, 1fr))`,
+  gridTemplateColumns: `${LARGEUR_GAUCHE} repeat(${nb}, minmax(${nb > SEUIL_DENSE ? "0" : "2.5rem"}, 1fr))`,
 });
 
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+const INITIALES = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
-/** Les mois au-dessus des semaines : on regroupe les lundis consécutifs du même mois. */
-function groupesMois(lundis: Lundi[]) {
-  const groupes: { libelle: string; debut: number; nb: number }[] = [];
+/** Les lundis consécutifs regroupés par une clé (le mois, l'année). */
+function grouper<T extends string>(lundis: Lundi[], cle: (l: Lundi) => T) {
+  const groupes: { cle: T; lundi: Lundi; debut: number; nb: number }[] = [];
   lundis.forEach((l, i) => {
-    const [a, m] = l.split("-").map(Number);
-    const cle = `${MOIS_COURTS[m - 1]} ${a}`;
+    const c = cle(l);
     const dernier = groupes.at(-1);
-    if (dernier && dernier.libelle === cle) dernier.nb++;
-    else groupes.push({ libelle: cle, debut: i, nb: 1 });
+    if (dernier && dernier.cle === c) dernier.nb++;
+    else groupes.push({ cle: c, lundi: l, debut: i, nb: 1 });
   });
   return groupes;
+}
+const mois = (l: Lundi) => l.slice(0, 7);
+const annee = (l: Lundi) => l.slice(0, 4);
+const nMois = (l: Lundi) => Number(l.slice(5, 7)) - 1;
+
+/** L'en-tête en semaines : les mois, puis le numéro et le jour de chaque lundi. */
+function EnteteSemaines({ lundis, iCourant, enteteColonne }: { lundis: Lundi[]; iCourant: number; enteteColonne: string }) {
+  return (
+    <>
+      <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(lundis.length)}>
+        <div className="sticky left-0 z-20 bg-surface" />
+        {grouper(lundis, mois).map((g) => (
+          <div key={g.cle} className="flex items-end truncate px-2 pb-1" style={{ gridColumn: `${g.debut + 2} / span ${g.nb}` }}>
+            {g.nb >= 2 ? `${MOIS_COURTS[nMois(g.lundi)]} ${annee(g.lundi)}` : ""}
+          </div>
+        ))}
+      </div>
+      <div className="relative grid h-11 border-b border-bord-2 text-center" style={gabarit(lundis.length)}>
+        <div className="sticky left-0 z-20 flex items-end bg-surface px-4 pb-2 text-[12px] font-medium uppercase tracking-wide text-texte-faible">
+          {enteteColonne}
+        </div>
+        {lundis.map((l, i) => (
+          <div key={l} title={libelleSemaine(l)} className={`flex flex-col items-center justify-center leading-tight ${i === iCourant ? "text-accent" : ""}`}>
+            <span className={`text-[11px] ${i === iCourant ? "font-semibold" : "text-texte-faible"}`}>S{String(numeroSemaine(l)).padStart(2, "0")}</span>
+            <span className={`text-[12.5px] ${i === iCourant ? "font-semibold" : "text-texte-sourd"}`}>{jourMois(l).split(" ")[0]}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** L'en-tête en mois, quand la grille couvre trop de semaines : les années, puis les mois. */
+function EnteteMois({ lundis, enteteColonne }: { lundis: Lundi[]; enteteColonne: string }) {
+  return (
+    <>
+      <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(lundis.length)}>
+        <div className="sticky left-0 z-20 bg-surface" />
+        {grouper(lundis, annee).map((g) => (
+          <div key={g.cle} className="flex items-end truncate border-l border-bord-2 px-2 pb-1 first:border-l-0" style={{ gridColumn: `${g.debut + 2} / span ${g.nb}` }}>
+            {g.nb >= 8 ? g.cle : ""}
+          </div>
+        ))}
+      </div>
+      <div className="relative grid h-11 border-b border-bord-2" style={gabarit(lundis.length)}>
+        <div className="sticky left-0 z-20 flex items-end bg-surface px-4 pb-2 text-[12px] font-medium uppercase tracking-wide text-texte-faible">
+          {enteteColonne}
+        </div>
+        {grouper(lundis, mois).map((g) => (
+          // Le mois en entier s'il tient, son initiale sinon.
+          <div key={g.cle} title={`${MOIS_COURTS[nMois(g.lundi)]} ${annee(g.lundi)}`} className="@container flex min-w-0 items-center justify-center text-[12px] text-texte-sourd" style={{ gridColumn: `${g.debut + 2} / span ${g.nb}` }}>
+            <span className="hidden @min-[2.1rem]:inline">{MOIS_COURTS[nMois(g.lundi)]}</span>
+            <span className="@min-[2.1rem]:hidden">{INITIALES[nMois(g.lundi)]}</span>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+/** Le nom d'un Jalon, tout de suite au survol — l'infobulle du navigateur se fait attendre. */
+function Infobulle({ jalon, aDroite }: { jalon: Jalon; aDroite: boolean }) {
+  return (
+    <span aria-hidden className={`pointer-events-none absolute bottom-full z-40 mb-1.5 whitespace-nowrap rounded-md border border-bord-fort bg-surface px-2 py-1 text-left text-[12.5px] leading-snug text-texte opacity-0 shadow-lg transition-opacity duration-75 group-hover/jalon:opacity-100 ${aDroite ? "right-0" : "left-1/2 -translate-x-1/2"}`}>
+      <span className="block font-medium">{jalon.nom}</span>
+      <span className="block text-texte-sourd">{nomTypeJalon(jalon.type)} · {libelleSemaine(jalon.semaine)}</span>
+    </span>
+  );
 }
 
 export function Grille({
@@ -56,62 +135,37 @@ export function Grille({
 }) {
   const lundis = semaines(debut, nb);
   const fin = lundis[nb - 1];
+  const dense = nb > SEUIL_DENSE;
   const colonne = (lundi: string) => ecartSemaines(debut, lundi) + 2; // la colonne 1 est celle des noms
   const iCourant = lundis.indexOf(courant);
 
   return (
     <div className="shrink-0 overflow-x-auto rounded-xl border border-bord-2 bg-surface">
       <div className="relative min-w-[64rem]">
-        {/* Le fond : un trait par semaine, et la semaine en cours surlignée. */}
+        {/* Le fond : un trait par semaine (par mois quand la grille est dense), et la semaine en cours surlignée. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 grid" style={gabarit(nb)}>
           <div />
-          {lundis.map((l, i) => (
-            <div key={l} className={`border-l border-bord-faible ${i === iCourant ? "bg-accent-voile" : ""}`} />
-          ))}
+          {lundis.map((l, i) => {
+            const trait = !dense || i === 0 || mois(l) !== mois(lundis[i - 1]);
+            return <div key={l} className={`${trait ? "border-l border-bord-faible" : ""} ${i === iCourant ? (dense ? "bg-accent/45" : "bg-accent-voile") : ""}`} />;
+          })}
         </div>
 
-        {/* Les mois */}
-        <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(nb)}>
-          <div className="sticky left-0 z-20 bg-surface" />
-          {groupesMois(lundis).map((g) => (
-            <div key={g.libelle} className="flex items-end truncate px-2 pb-1" style={{ gridColumn: `${g.debut + 2} / span ${g.nb}` }}>
-              {g.nb >= 2 ? g.libelle : ""}
-            </div>
-          ))}
-        </div>
-
-        {/* Les semaines */}
-        <div className="relative grid h-11 border-b border-bord-2 text-center" style={gabarit(nb)}>
-          <div className="sticky left-0 z-20 flex items-end bg-surface px-4 pb-2 text-[12px] font-medium uppercase tracking-wide text-texte-faible">
-            {enteteColonne}
-          </div>
-          {lundis.map((l, i) => (
-            <div
-              key={l}
-              title={libelleSemaine(l)}
-              className={`flex flex-col items-center justify-center leading-tight ${i === iCourant ? "text-accent" : ""}`}
-            >
-              <span className={`text-[11px] ${i === iCourant ? "font-semibold" : "text-texte-faible"}`}>
-                S{String(numeroSemaine(l)).padStart(2, "0")}
-              </span>
-              <span className={`text-[12.5px] ${i === iCourant ? "font-semibold" : "text-texte-sourd"}`}>{jourMois(l).split(" ")[0]}</span>
-            </div>
-          ))}
-        </div>
+        {dense ? <EnteteMois lundis={lundis} enteteColonne={enteteColonne} /> : <EnteteSemaines lundis={lundis} iCourant={iCourant} enteteColonne={enteteColonne} />}
 
         {lignes.length === 0 && vide ? <div className="relative px-4 py-14 text-center">{vide}</div> : null}
 
         {lignes.map((ligne) => {
           const b = ligne.barre;
           const visible = b && b.fin >= debut && b.debut <= fin;
-          const jalonsVisibles = ligne.jalons.filter((j) => j.semaine >= debut && j.semaine <= fin);
-          const parSemaine = new Map<string, JalonAffiche[]>();
-          for (const j of jalonsVisibles) parSemaine.set(j.semaine, [...(parSemaine.get(j.semaine) ?? []), j]);
+          const parSemaine = new Map<string, Jalon[]>();
+          for (const j of ligne.jalons) if (j.semaine >= debut && j.semaine <= fin) parSemaine.set(j.semaine, [...(parSemaine.get(j.semaine) ?? []), j]);
 
           const hauteur = ligne.style === "projet" ? "h-14" : ligne.style === "titre" ? "h-12" : "h-10";
-          const epaisseur = ligne.style === "projet" ? "h-7" : ligne.style === "titre" ? "h-2" : "h-5";
+          const epaisseur = ligne.style === "projet" ? "h-7" : ligne.style === "titre" ? "h-2" : "h-6";
 
           let barre: ReactNode = null;
+          let reperes: ReactNode = null;
           if (b && visible) {
             const coupeAvant = b.debut < debut;
             const coupeApres = b.fin > fin;
@@ -127,13 +181,31 @@ export function Grille({
               borderTopRightRadius: coupeApres ? 0 : undefined,
               borderBottomRightRadius: coupeApres ? 0 : undefined,
             };
-            const classes = `relative mx-px self-center rounded-md ${ligne.style === "titre" ? "" : "border"} ${epaisseur}`;
+            const classes = `@container relative mx-px flex min-w-0 items-center self-center overflow-hidden rounded-md text-left ${ligne.style === "titre" ? "" : "border"} ${epaisseur}`;
             const titre = `${ligne.libelle} · ${libelleSemaine(b.debut)} → ${libelleSemaine(b.fin)}`;
-            barre = ligne.lien ? (
-              <Link href={ligne.lien} className={`${classes} hover:brightness-95`} style={style} title={titre} aria-label={titre} />
-            ) : (
-              <div className={classes} style={style} title={titre} />
-            );
+            // En mois, les Jalons d'un Projet se serrent sur sa barre : un texte dessous ne se lirait pas.
+            const texte = ligne.etiquette && ligne.style !== "titre" && !(dense && ligne.jalons.length) ? (
+              // Écrit seulement si la barre a la place de dire quelque chose d'utile.
+              // Un Jalon posé sur la première semaine recouvrirait le début du texte : on le laisse passer.
+              <span className={`hidden truncate pr-2 text-[12.5px] ${!coupeAvant && ligne.jalons.some((j) => j.semaine === b.debut) ? (dense ? "pl-4" : "pl-8") : "pl-2"} font-medium leading-none text-texte @min-[4.5rem]:block`}>{ligne.etiquette}</span>
+            ) : null;
+            if (ligne.lien) {
+              barre = <Link href={ligne.lien} className={`${classes} hover:brightness-110`} style={style} title={titre} aria-label={titre}>{texte}</Link>;
+            } else if (ligne.phase) {
+              barre = (
+                <BullePhase phase={ligne.phase}>
+                  <button type="button" className={`${classes} cursor-pointer hover:brightness-125 focus-visible:outline-2 focus-visible:outline-accent`} style={style} title={`Modifier · ${titre}`} aria-label={`Modifier la phase ${titre}`}>{texte}</button>
+                </BullePhase>
+              );
+            } else {
+              barre = <div className={classes} style={style} title={titre}>{texte}</div>;
+            }
+            reperes = (ligne.reperes ?? [])
+              .filter((l) => l > b.debut && l <= b.fin && l >= debut && l <= fin)
+              .map((l) => (
+                <div key={`r-${l}`} aria-hidden className={`pointer-events-none relative z-[5] w-px self-center justify-self-start ${epaisseur}`}
+                  style={{ gridColumn: `${colonne(l)} / span 1`, gridRow: 1, background: `color-mix(in oklch, ${ligne.couleur} 70%, transparent)` }} />
+              ));
           } else if (b) {
             barre = (
               <div className={`self-center px-3 text-[12.5px] text-texte-faible ${b.fin < debut ? "text-left" : "text-right"}`} style={{ gridColumn: "2 / -1", gridRow: 1 }}>
@@ -143,31 +215,39 @@ export function Grille({
           } else if (ligne.style !== "titre") {
             barre = (
               <div className="self-center px-3 text-[12.5px] text-texte-faible" style={{ gridColumn: "2 / -1", gridRow: 1 }}>
-                Pas encore de dates.
+                Pas encore de dates.{" "}
+                {ligne.lien && <Link href={ligne.lien} className="text-texte-sourd underline-offset-2 hover:text-texte hover:underline">Ajouter des phases →</Link>}
               </div>
             );
           }
 
           return (
-            <div key={ligne.cle} className={`relative grid border-b border-bord-faible last:border-b-0 ${hauteur}`} style={gabarit(nb)}>
+            <div key={ligne.cle} className={`group/ligne relative grid border-b border-bord-faible last:border-b-0 ${hauteur} ${ligne.attenue ? "opacity-55 hover:opacity-100" : ""}`} style={gabarit(nb)}>
               <div className="sticky left-0 z-20 flex min-w-0 items-center bg-surface px-4" style={{ gridColumn: 1, gridRow: 1 }}>
                 {ligne.entete}
               </div>
               {barre}
-              {[...parSemaine].map(([semaine, js]) => {
-                const titre = js.map((j) => `${nomTypeJalon(j.type)} : ${j.nom}`).join("\n") + `\n${libelleSemaine(semaine)}`;
-                const props = {
-                  className: "relative z-10 flex items-center justify-center gap-0.5 self-center py-1",
-                  style: { gridColumn: `${colonne(semaine)} / span 1`, gridRow: 1 },
-                  title: titre,
-                  "aria-label": titre,
-                  children: js.map((j) => (
-                    <FormeJalon key={j.id} type={j.type} couleur={ligne.couleur} taille={ligne.style === "phase" ? 10 : 12} />
-                  )),
-                };
-                // Sur la vue agence, un clic sur un jalon ouvre le projet, comme un clic sur sa barre.
-                return ligne.lien ? <Link key={semaine} href={ligne.lien} {...props} /> : <div key={semaine} {...props} />;
-              })}
+              {reperes}
+              {[...parSemaine].map(([semaine, js]) => (
+                <div key={semaine} className="relative z-10 flex items-center justify-center gap-0.5 self-center" style={{ gridColumn: `${colonne(semaine)} / span 1`, gridRow: 1 }}>
+                  {js.map((j) => {
+                    const forme = <FormeJalon type={j.type} couleur={ligne.couleur} taille={ligne.style === "phase" || dense ? 11 : 13} />;
+                    const bulle = <Infobulle jalon={j} aDroite={ecartSemaines(semaine, fin) < 4} />;
+                    const nom = `${nomTypeJalon(j.type)} : ${j.nom}, ${libelleSemaine(semaine)}`;
+                    const classes = "group/jalon relative flex items-center justify-center rounded-sm p-0.5 hover:scale-125 transition-transform focus-visible:outline-2 focus-visible:outline-accent";
+                    if (ligne.jalonsModifiables) {
+                      return (
+                        <BulleJalon key={j.id} jalon={j}>
+                          <button type="button" className={`${classes} cursor-pointer`} aria-label={`Modifier le jalon ${nom}`}>{forme}{bulle}</button>
+                        </BulleJalon>
+                      );
+                    }
+                    // Sur la vue agence, un clic sur un jalon ouvre le projet, comme un clic sur sa barre.
+                    if (ligne.lien) return <Link key={j.id} href={ligne.lien} className={classes} aria-label={nom}>{forme}{bulle}</Link>;
+                    return <span key={j.id} className={classes} aria-label={nom}>{forme}{bulle}</span>;
+                  })}
+                </div>
+              ))}
             </div>
           );
         })}

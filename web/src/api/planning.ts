@@ -17,7 +17,7 @@ export type TypeJalon = "livrable" | "facturation" | "comite";
 export type Phase = { id: string; projetId: string; nom: string; debut: string; fin: string };
 export type Jalon = { id: string; projetId: string; nom: string; type: TypeJalon; semaine: string };
 export type ProjetPlanning = {
-  id: string; nom: string; couleur: string; actif: boolean;
+  id: string; nom: string; couleur: string; actif: boolean; auPlanning: boolean;
   phases: Phase[]; jalons: Jalon[];
   etendue: { debut: string; fin: string } | null;
 };
@@ -31,17 +31,23 @@ export function etendue(p: { phases: Pick<Phase, "debut" | "fin">[]; jalons: Pic
   return { debut: debuts.reduce((a, b) => (a < b ? a : b)), fin: fins.reduce((a, b) => (a > b ? a : b)) };
 }
 
+const colonnesProjet = { id: affectation.id, nom: affectation.nom, couleur: affectation.couleur, actif: affectation.actif, auPlanning: affectation.auPlanning };
 const colonnesPhase = { id: phase.id, projetId: phase.projetId, nom: phase.nom, debut: phase.debut, fin: phase.fin };
 const colonnesJalon = { id: jalon.id, projetId: jalon.projetId, nom: jalon.nom, type: jalon.type, semaine: jalon.semaine };
 
 /**
  * Les Projets du Planning, du plus tôt au plus tard ; ceux qui n'ont pas encore de dates à la fin.
- * Un Projet désactivé est un Projet terminé : il n'apparaît qu'avec `termines`.
+ * Un Projet désactivé est un Projet terminé : il n'apparaît qu'avec `termines`. Un Projet masqué
+ * n'apparaît qu'avec `masques`.
  */
-export async function lister(ctx: Ctx, { termines = false }: { termines?: boolean } = {}): Promise<ProjetPlanning[]> {
-  const projets = await db.select({ id: affectation.id, nom: affectation.nom, couleur: affectation.couleur, actif: affectation.actif })
+export async function lister(ctx: Ctx, { termines = false, masques = false }: { termines?: boolean; masques?: boolean } = {}): Promise<ProjetPlanning[]> {
+  const projets = await db.select(colonnesProjet)
     .from(affectation)
-    .where(and(eq(affectation.spaceId, ctx.spaceId), eq(affectation.genre, "projet"), termines ? undefined : eq(affectation.actif, true)))
+    .where(and(
+      eq(affectation.spaceId, ctx.spaceId), eq(affectation.genre, "projet"),
+      termines ? undefined : eq(affectation.actif, true),
+      masques ? undefined : eq(affectation.auPlanning, true),
+    ))
     .orderBy(asc(affectation.createdAt));
   if (!projets.length) return [];
   const ids = projets.map((p) => p.id);
@@ -63,7 +69,7 @@ export async function lister(ctx: Ctx, { termines = false }: { termines?: boolea
 
 /** Un Projet du Planning, actif ou non. */
 export async function lire(ctx: Ctx, projetId: string): Promise<ProjetPlanning> {
-  const [p] = await db.select({ id: affectation.id, nom: affectation.nom, couleur: affectation.couleur, actif: affectation.actif })
+  const [p] = await db.select(colonnesProjet)
     .from(affectation)
     .where(and(eq(affectation.id, projetId), eq(affectation.spaceId, ctx.spaceId), eq(affectation.genre, "projet")));
   if (!p) throw introuvable("Projet");
@@ -72,6 +78,22 @@ export async function lire(ctx: Ctx, projetId: string): Promise<ProjetPlanning> 
     db.select(colonnesJalon).from(jalon).where(eq(jalon.projetId, p.id)).orderBy(asc(jalon.semaine), asc(jalon.type), asc(jalon.createdAt)),
   ]);
   return { ...p, phases, jalons, etendue: etendue({ phases, jalons }) };
+}
+
+/** Combien de Projets sont masqués du Planning — l'écran le dit, pour qu'on sache où les retrouver. */
+export async function compterMasques(ctx: Ctx, { termines = false }: { termines?: boolean } = {}): Promise<number> {
+  const lignes = await db.select({ id: affectation.id }).from(affectation).where(and(
+    eq(affectation.spaceId, ctx.spaceId), eq(affectation.genre, "projet"), eq(affectation.auPlanning, false),
+    termines ? undefined : eq(affectation.actif, true),
+  ));
+  return lignes.length;
+}
+
+/** Masquer un Projet du Planning, ou l'y remettre. Rien d'autre ne change : ni le bandeau, ni ses dates. */
+export async function montrer(ctx: Ctx, projetId: string, auPlanning: boolean): Promise<ProjetPlanning> {
+  await lire(ctx, projetId);
+  await db.update(affectation).set({ auPlanning }).where(eq(affectation.id, projetId));
+  return lire(ctx, projetId);
 }
 
 /** La période ramenée à des lundis ; refusée si elle finit avant de commencer. */

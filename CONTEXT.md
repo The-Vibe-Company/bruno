@@ -168,7 +168,10 @@ Les Projets de l'entreprise semaine par semaine (3 décembre 2026, demandé par 
 par Projet, de sa première à sa dernière semaine, avec ses Jalons dessus ; un clic ouvre le Projet,
 une ligne par Phase. On y lit la charge de la boîte au nombre de Projets qui se chevauchent. Un
 Projet du Planning **est** un Projet de Bruno — même nom, même couleur, même liste dans les
-Réglages — et un Projet désactivé y compte comme terminé. Pas de personnes ni de jours pour
+Réglages — et un Projet désactivé y compte comme terminé : il quitte le Planning, on le réactive
+depuis les Réglages. Un Projet qui n'a rien à faire sur la charge de la boîte (interne, essai) se
+**masque** du Planning : il reste un Projet partout ailleurs, ses dates sont gardées, et on le
+retrouve sous « Projets masqués » en bas du Planning. Pas de personnes ni de jours pour
 l'instant. Comme partout, tout Membre voit tout et modifie tout. Toute semaine se range par la
 date de son lundi : jamais de « S1 » propre à une offre, deux Projets doivent se comparer.
 _Avoid_: Gantt (à l'écran), roadmap, plan de charge

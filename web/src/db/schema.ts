@@ -71,6 +71,13 @@ export const affectation = pgTable("affectation", {
   nom: text("nom").notNull(),
   couleur: text("couleur").notNull(),
   actif: boolean("actif").notNull().default(true),
+  /**
+   * Un Projet masqué ne paraît plus au Planning (3 décembre 2026, demandé par Antoine) : un Projet
+   * interne ou un essai n'a rien à faire sur la charge de la boîte. Il reste un Projet comme un
+   * autre partout ailleurs — bandeau, Réglages — et ses Phases et Jalons sont gardés.
+   * N'a de sens que pour le genre `projet`.
+   */
+  auPlanning: boolean("au_planning").notNull().default(true),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   // Un Projet et une Affectation peuvent porter le même nom : ce sont deux choses.
 }, (t) => [unique("affectation_nom_unique").on(t.spaceId, t.genre, t.nom)]);

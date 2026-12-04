@@ -23,7 +23,7 @@ const composants = {
   Agenda: C.Agenda, AjouterLienAgenda: C.AjouterLienAgenda, ColorerAgenda: C.ColorerAgenda, PeriodeAgendas: C.PeriodeAgendas,
   Evenement: C.Evenement, LectureAgendas: C.LectureAgendas,
   Phase: C.Phase, Jalon: C.Jalon, PoserPhase: C.PoserPhase, ModifierPhase: C.ModifierPhase,
-  PoserJalon: C.PoserJalon, ModifierJalon: C.ModifierJalon, ProjetPlanning: C.ProjetPlanning,
+  PoserJalon: C.PoserJalon, ModifierJalon: C.ModifierJalon, ProjetPlanning: C.ProjetPlanning, MontrerProjet: C.MontrerProjet,
 } as const;
 
 const ref = (nom: keyof typeof composants) => ({ $ref: `#/components/schemas/${nom}` });
@@ -306,10 +306,17 @@ export function documentOpenApi() {
       "/api/planning": {
         get: {
           summary: "Le Planning",
-          description: "Les Projets avec leurs Phases et leurs Jalons, du plus tôt au plus tard. Un Projet désactivé est terminé : il n'apparaît qu'avec termines=1.",
-          parameters: [{ name: "termines", in: "query", schema: { type: "string", enum: ["0", "1"] } }],
+          description: "Les Projets avec leurs Phases et leurs Jalons, du plus tôt au plus tard. Un Projet désactivé est terminé : il n'apparaît qu'avec termines=1. Un Projet masqué n'apparaît qu'avec masques=1.",
+          parameters: [
+            { name: "termines", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+            { name: "masques", in: "query", schema: { type: "string", enum: ["0", "1"] } },
+          ],
           responses: { 200: { description: "Les Projets du Planning", content: { "application/json": { schema: { type: "array", items: ref("ProjetPlanning") } } } } },
         },
+      },
+      "/api/planning/{id}": {
+        parameters: [idTache],
+        patch: { summary: "Masquer un Projet du Planning, ou l'y remettre", description: "Le Projet reste un Projet partout ailleurs ; ses Phases et ses Jalons sont gardés.", requestBody: corps("MontrerProjet"), responses: { 200: { description: "Le Projet du Planning", content: { "application/json": { schema: ref("ProjetPlanning") } } } } },
       },
       "/api/phases": {
         post: { summary: "Ajouter une Phase à un Projet", description: "Les jours sont ramenés au lundi de leur semaine.", requestBody: corps("PoserPhase"), responses: { 200: { description: "Le Projet du Planning", content: { "application/json": { schema: ref("ProjetPlanning") } } }, 422: { description: "La fin est avant le début" } } },

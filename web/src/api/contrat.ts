@@ -189,10 +189,13 @@ export const ModifierJalon = z.object({ nom: z.string().trim().min(1, "Un nom").
 /** Un Projet vu par le Planning : ses Phases, ses Jalons, et sa durée totale (null sans dates). */
 export const ProjetPlanning = z.object({
   id: uuid, nom: z.string(), couleur: z.string(), actif: z.boolean(),
+  /** `false` : masqué du Planning, mais un Projet comme un autre partout ailleurs. */
+  auPlanning: z.boolean(),
   phases: z.array(Phase), jalons: z.array(Jalon),
   etendue: z.object({ debut: jour, fin: jour }).nullable(),
 });
-export const FiltrePlanning = z.object({ termines: z.enum(["0", "1"]).optional() });
+export const FiltrePlanning = z.object({ termines: z.enum(["0", "1"]).optional(), masques: z.enum(["0", "1"]).optional() });
+export const MontrerProjet = z.object({ auPlanning: z.boolean() });
 
 export const Sur = z.object({ id: uuid, affectationId: uuid, nom: z.string(), couleur: z.string(), depuis: jour, jusqu: jour.nullable() });
 export const AffectationsMembre = z.object({ membreId: uuid, nom: z.string(), affectations: z.array(Sur) });
