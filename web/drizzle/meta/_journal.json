@@ -176,6 +176,13 @@
       "when": 1796306106003,
       "tag": "0024_planning",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796307009517,
+      "tag": "0025_planning_masque",
+      "breakpoints": true
     }
   ]
 }

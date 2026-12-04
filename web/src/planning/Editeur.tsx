@@ -1,7 +1,7 @@
 "use client";
 import * as AlertDialog from "@radix-ui/react-alert-dialog";
 import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import type { Jalon, Phase } from "@/api/planning";
 import { FormeJalon, TYPES_JALON } from "./FormeJalon";
 
@@ -10,7 +10,7 @@ import { FormeJalon, TYPES_JALON } from "./FormeJalon";
  * formulaire : on change, on enregistre. N'importe quel jour convient, le serveur le ramène
  * au lundi de sa semaine.
  */
-async function appel(chemin: string, method: string, corps?: unknown) {
+export async function appel(chemin: string, method: string, corps?: unknown) {
   const r = await fetch(chemin, { method, headers: corps ? { "content-type": "application/json" } : undefined, body: corps ? JSON.stringify(corps) : undefined });
   if (!r.ok) {
     const e = (await r.json().catch(() => ({}))) as { message?: string; details?: { message: string }[] };
@@ -18,11 +18,11 @@ async function appel(chemin: string, method: string, corps?: unknown) {
   }
 }
 
-const champ = "h-9 rounded-lg border border-bord-fort bg-fond px-2.5 text-[14px] outline-none focus:border-accent";
-const bouton = "h-9 rounded-lg border border-bord-fort px-3 text-[13.5px] text-texte-2 hover:bg-surface-2 disabled:opacity-50";
-const boutonAccent = "h-9 rounded-lg bg-accent px-3 text-[13.5px] font-medium text-sur-accent hover:bg-accent-survol disabled:opacity-50";
+export const champ = "h-9 rounded-lg border border-bord-fort bg-fond px-2.5 text-[14px] outline-none focus:border-accent";
+export const bouton = "h-9 rounded-lg border border-bord-fort px-3 text-[13.5px] text-texte-2 hover:bg-surface-2 disabled:opacity-50";
+export const boutonAccent = "h-9 rounded-lg bg-accent px-3 text-[13.5px] font-medium text-sur-accent hover:bg-accent-survol disabled:opacity-50";
 
-function useAction() {
+export function useAction() {
   const router = useRouter();
   const [enCours, demarrer] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -34,7 +34,32 @@ function useAction() {
   return { agir, erreur, enCours };
 }
 
-const lire = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+export const lire = (e: FormEvent<HTMLFormElement>) => Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+
+const photo = (f: HTMLFormElement) => [...new FormData(f).entries()].map(([k, v]) => `${k}=${v}`).join("&");
+
+/**
+ * Le formulaire a-t-il changé depuis qu'il s'est ouvert ? « Enregistrer » ne s'allume qu'alors :
+ * dix-sept boutons allumés en permanence ne disaient pas lequel avait quelque chose à enregistrer.
+ * Revenir à la valeur de départ l'éteint de nouveau.
+ */
+export function useModifie() {
+  const ref = useRef<HTMLFormElement>(null);
+  const depart = useRef("");
+  const [modifie, setModifie] = useState(false);
+  useEffect(() => { if (ref.current) depart.current = photo(ref.current); }, []);
+  const surChange = () => { if (ref.current) setModifie(photo(ref.current) !== depart.current); };
+  return { ref, modifie, surChange };
+}
+
+/** « Enregistrer », éteint tant que rien n'a changé, à l'accent dès qu'il y a quelque chose à garder. */
+export function Enregistrer({ modifie, enCours }: { modifie: boolean; enCours: boolean }) {
+  return (
+    <button type="submit" disabled={!modifie || enCours} className={modifie ? boutonAccent : `${bouton} disabled:opacity-40`}>
+      {enCours ? "…" : "Enregistrer"}
+    </button>
+  );
+}
 
 export function Editeur({ projetId, phases, jalons, couleur }: { projetId: string; phases: Phase[]; jalons: Jalon[]; couleur: string }) {
   return (
@@ -61,20 +86,21 @@ function Section({ titre, vide, children }: { titre: string; vide: string | null
   );
 }
 
-function Erreur({ texte }: { texte: string | null }) {
+export function Erreur({ texte }: { texte: string | null }) {
   return texte ? <p role="alert" className="basis-full text-[13px] text-bloque">{texte}</p> : null;
 }
 
 function LignePhase({ phase }: { phase: Phase }) {
   const { agir, erreur, enCours } = useAction();
+  const { ref, modifie, surChange } = useModifie();
   return (
-    <form className="flex flex-wrap items-center gap-2 border-b border-bord-2 py-2.5"
+    <form ref={ref} onChange={surChange} id={`phase-${phase.id}`} className="flex scroll-mt-20 flex-wrap items-center gap-2 border-b border-bord-2 py-2.5"
       onSubmit={(e) => { e.preventDefault(); const d = lire(e); agir(() => appel(`/api/phases/${phase.id}`, "PUT", d)); }}>
       <input name="nom" defaultValue={phase.nom} required maxLength={80} aria-label="Nom de la phase" className={`${champ} min-w-48 flex-1`} />
       <input name="debut" type="date" defaultValue={phase.debut} required aria-label="Début" className={`${champ} w-40`} />
       <span className="text-texte-faible">→</span>
       <input name="fin" type="date" defaultValue={phase.fin} required aria-label="Fin" className={`${champ} w-40`} />
-      <button type="submit" disabled={enCours} className={bouton}>Enregistrer</button>
+      <Enregistrer modifie={modifie} enCours={enCours} />
       <Supprimer quoi={`la phase « ${phase.nom} »`} onConfirmer={() => agir(() => appel(`/api/phases/${phase.id}`, "DELETE"))} />
       <Erreur texte={erreur} />
     </form>
@@ -104,8 +130,9 @@ function NouvellePhase({ projetId }: { projetId: string }) {
 
 function LigneJalon({ jalon, couleur }: { jalon: Jalon; couleur: string }) {
   const { agir, erreur, enCours } = useAction();
+  const { ref, modifie, surChange } = useModifie();
   return (
-    <form className="flex flex-wrap items-center gap-2 border-b border-bord-2 py-2.5"
+    <form ref={ref} onChange={surChange} id={`jalon-${jalon.id}`} className="flex scroll-mt-20 flex-wrap items-center gap-2 border-b border-bord-2 py-2.5"
       onSubmit={(e) => { e.preventDefault(); const d = lire(e); agir(() => appel(`/api/jalons/${jalon.id}`, "PUT", d)); }}>
       <FormeJalon type={jalon.type} couleur={couleur} />
       <input name="nom" defaultValue={jalon.nom} required maxLength={80} aria-label="Nom du jalon" className={`${champ} min-w-48 flex-1`} />
@@ -113,7 +140,7 @@ function LigneJalon({ jalon, couleur }: { jalon: Jalon; couleur: string }) {
         {TYPES_JALON.map((t) => <option key={t.cle} value={t.cle}>{t.nom}</option>)}
       </select>
       <input name="semaine" type="date" defaultValue={jalon.semaine} required aria-label="Semaine" className={`${champ} w-40`} />
-      <button type="submit" disabled={enCours} className={bouton}>Enregistrer</button>
+      <Enregistrer modifie={modifie} enCours={enCours} />
       <Supprimer quoi={`le jalon « ${jalon.nom} »`} onConfirmer={() => agir(() => appel(`/api/jalons/${jalon.id}`, "DELETE"))} />
       <Erreur texte={erreur} />
     </form>

@@ -1,0 +1,1 @@
+ALTER TABLE "affectation" ADD COLUMN "au_planning" boolean DEFAULT true NOT NULL;
