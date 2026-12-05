@@ -14,7 +14,10 @@ export type LigneGrille = {
   jalons: Jalon[];
   /** « projet » : barre épaisse (vue agence) ; « titre » : fine, jalons dessus ; « phase » : moyenne. */
   style: "projet" | "titre" | "phase";
+  /** Où mène un clic sur la barre ou un Jalon : sur le Planning, il déplie le Projet. */
   lien?: string;
+  /** La fiche du Projet, pour lui ajouter ses premières dates. */
+  fiche?: string;
   /** Le nom de ce que la barre représente : son infobulle, et le texte des liens. */
   libelle: string;
   /** Ce qui s'écrit dans la barre, quand elle est assez large pour le dire. */
@@ -27,6 +30,8 @@ export type LigneGrille = {
   jalonsModifiables?: boolean;
   /** Une ligne en retrait : un Projet masqué qu'on a demandé à voir. */
   attenue?: boolean;
+  /** Une Phase dépliée sous son Projet, sur le Planning : un fond à peine plus sombre la rattache à lui. */
+  enfant?: boolean;
 };
 
 /** Au-delà, les semaines ne tiennent plus en colonnes lisibles : la grille passe aux mois. */
@@ -220,7 +225,7 @@ export function Grille({
               <span className={`hidden truncate pr-2 text-[12.5px] ${!coupeAvant && ligne.jalons.some((j) => j.semaine === b.debut) ? (dense ? "pl-4" : "pl-8") : "pl-2"} font-medium leading-none text-texte @min-[4.5rem]:block`}>{ligne.etiquette}</span>
             ) : null;
             if (ligne.lien) {
-              barre = <Link href={ligne.lien} className={`${classes} hover:brightness-110`} style={style} title={titre} aria-label={titre}>{texte}</Link>;
+              barre = <Link href={ligne.lien} scroll={false} className={`${classes} hover:brightness-110`} style={style} title={titre} aria-label={titre}>{texte}</Link>;
             } else if (ligne.phase) {
               barre = (
                 <BullePhase phase={ligne.phase}>
@@ -246,14 +251,14 @@ export function Grille({
             barre = (
               <div className="self-center px-3 text-[12.5px] text-texte-faible" style={{ gridColumn: "2 / -1", gridRow: 1 }}>
                 Pas encore de dates.{" "}
-                {ligne.lien && <Link href={ligne.lien} className="text-texte-sourd underline-offset-2 hover:text-texte hover:underline">Ajouter des phases →</Link>}
+                {ligne.fiche && <Link href={ligne.fiche} className="text-texte-sourd underline-offset-2 hover:text-texte hover:underline">Ajouter des phases →</Link>}
               </div>
             );
           }
 
           return (
-            <div key={ligne.cle} className={`group/ligne relative grid border-b border-bord-faible last:border-b-0 ${hauteur} ${ligne.attenue ? "opacity-55 hover:opacity-100" : ""}`} style={gabarit(nb, colonneSemaine)}>
-              <div className="sticky left-0 z-20 flex min-w-0 items-center bg-surface px-4" style={{ gridColumn: 1, gridRow: 1 }}>
+            <div key={ligne.cle} className={`group/ligne relative grid border-b border-bord-faible last:border-b-0 ${hauteur} ${ligne.attenue ? "opacity-55 hover:opacity-100" : ""} ${ligne.enfant ? "bg-surface-2/60" : ""}`} style={gabarit(nb, colonneSemaine)}>
+              <div className={`sticky left-0 z-20 flex min-w-0 items-center px-4 ${ligne.enfant ? "bg-surface-2" : "bg-surface"}`} style={{ gridColumn: 1, gridRow: 1 }}>
                 {ligne.entete}
               </div>
               {barre}
@@ -272,8 +277,8 @@ export function Grille({
                         </BulleJalon>
                       );
                     }
-                    // Sur la vue agence, un clic sur un jalon ouvre le projet, comme un clic sur sa barre.
-                    if (ligne.lien) return <Link key={j.id} href={ligne.lien} className={classes} aria-label={nom}>{forme}{bulle}</Link>;
+                    // Sur la vue agence, un clic sur un jalon fait comme un clic sur sa barre : il déplie le Projet.
+                    if (ligne.lien) return <Link key={j.id} href={ligne.lien} scroll={false} className={classes} aria-label={nom}>{forme}{bulle}</Link>;
                     return <span key={j.id} className={classes} aria-label={nom}>{forme}{bulle}</span>;
                   })}
                 </div>
