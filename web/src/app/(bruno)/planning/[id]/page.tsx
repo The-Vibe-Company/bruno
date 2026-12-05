@@ -97,7 +97,7 @@ export default async function ProjetDuPlanning({ params, searchParams }: { param
             <span className="text-texte-faible"> Cliquez une barre ou un jalon pour le modifier.</span>
           </p>
         )}
-        <Grille debut={debut} nb={nb} courant={courant} lignes={lignes} enteteColonne="Phases" />
+        <Grille key={`${vue}-${debut}`} infini={vue === "semaines"} debut={debut} nb={nb} courant={courant} lignes={lignes} enteteColonne="Phases" />
         <Legende />
         <div className="mt-4 max-w-5xl">
           <Editeur projetId={p.id} phases={p.phases} jalons={p.jalons} couleur={p.couleur} />

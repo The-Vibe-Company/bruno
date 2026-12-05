@@ -1,5 +1,6 @@
+"use client";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Jalon, Phase } from "@/api/planning";
 import { BulleJalon, BullePhase } from "./Bulle";
 import { FormeJalon, nomTypeJalon } from "./FormeJalon";
@@ -31,8 +32,14 @@ export type LigneGrille = {
 /** Au-delà, les semaines ne tiennent plus en colonnes lisibles : la grille passe aux mois. */
 const SEUIL_DENSE = 30;
 const LARGEUR_GAUCHE = "17rem";
-const gabarit = (nb: number): CSSProperties => ({
-  gridTemplateColumns: `${LARGEUR_GAUCHE} repeat(${nb}, minmax(${nb > SEUIL_DENSE ? "0" : "2.5rem"}, 1fr))`,
+/**
+ * Sans fin, une semaine garde la largeur qu'elle aurait si `nb` semaines remplissaient l'écran
+ * (`cqw` : la largeur de la grille elle-même) ; on en ajoute sans que les autres se resserrent.
+ */
+const piste = (nb: number, infini: boolean) =>
+  infini ? `max(2.5rem, calc((100cqw - ${LARGEUR_GAUCHE}) / ${nb}))` : `minmax(${nb > SEUIL_DENSE ? "0" : "2.5rem"}, 1fr)`;
+const gabarit = (nb: number, colonne: string): CSSProperties => ({
+  gridTemplateColumns: `${LARGEUR_GAUCHE} repeat(${nb}, ${colonne})`,
 });
 
 const MOIS_COURTS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
@@ -54,10 +61,10 @@ const annee = (l: Lundi) => l.slice(0, 4);
 const nMois = (l: Lundi) => Number(l.slice(5, 7)) - 1;
 
 /** L'en-tête en semaines : les mois, puis le numéro et le jour de chaque lundi. */
-function EnteteSemaines({ lundis, iCourant, enteteColonne }: { lundis: Lundi[]; iCourant: number; enteteColonne: string }) {
+function EnteteSemaines({ lundis, iCourant, enteteColonne, colonne }: { lundis: Lundi[]; iCourant: number; enteteColonne: string; colonne: string }) {
   return (
     <>
-      <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(lundis.length)}>
+      <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(lundis.length, colonne)}>
         <div className="sticky left-0 z-20 bg-surface" />
         {grouper(lundis, mois).map((g) => (
           <div key={g.cle} className="flex items-end truncate px-2 pb-1" style={{ gridColumn: `${g.debut + 2} / span ${g.nb}` }}>
@@ -65,7 +72,7 @@ function EnteteSemaines({ lundis, iCourant, enteteColonne }: { lundis: Lundi[]; 
           </div>
         ))}
       </div>
-      <div className="relative grid h-11 border-b border-bord-2 text-center" style={gabarit(lundis.length)}>
+      <div className="relative grid h-11 border-b border-bord-2 text-center" style={gabarit(lundis.length, colonne)}>
         <div className="sticky left-0 z-20 flex items-end bg-surface px-4 pb-2 text-[12px] font-medium uppercase tracking-wide text-texte-faible">
           {enteteColonne}
         </div>
@@ -81,10 +88,10 @@ function EnteteSemaines({ lundis, iCourant, enteteColonne }: { lundis: Lundi[]; 
 }
 
 /** L'en-tête en mois, quand la grille couvre trop de semaines : les années, puis les mois. */
-function EnteteMois({ lundis, enteteColonne }: { lundis: Lundi[]; enteteColonne: string }) {
+function EnteteMois({ lundis, enteteColonne, colonne }: { lundis: Lundi[]; enteteColonne: string; colonne: string }) {
   return (
     <>
-      <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(lundis.length)}>
+      <div className="relative grid h-8 border-b border-bord-faible text-[12px] font-medium text-texte-sourd" style={gabarit(lundis.length, colonne)}>
         <div className="sticky left-0 z-20 bg-surface" />
         {grouper(lundis, annee).map((g) => (
           <div key={g.cle} className="flex items-end truncate border-l border-bord-2 px-2 pb-1 first:border-l-0" style={{ gridColumn: `${g.debut + 2} / span ${g.nb}` }}>
@@ -92,7 +99,7 @@ function EnteteMois({ lundis, enteteColonne }: { lundis: Lundi[]; enteteColonne:
           </div>
         ))}
       </div>
-      <div className="relative grid h-11 border-b border-bord-2" style={gabarit(lundis.length)}>
+      <div className="relative grid h-11 border-b border-bord-2" style={gabarit(lundis.length, colonne)}>
         <div className="sticky left-0 z-20 flex items-end bg-surface px-4 pb-2 text-[12px] font-medium uppercase tracking-wide text-texte-faible">
           {enteteColonne}
         </div>
@@ -118,13 +125,22 @@ function Infobulle({ jalon, aDroite }: { jalon: Jalon; aDroite: boolean }) {
   );
 }
 
+/** Ce qu'on ajoute de semaines à droite, chaque fois qu'on s'approche du bord. */
+const PAS = 26;
+
+/**
+ * Sans fin, la grille montre d'abord `nb` semaines sur la largeur de l'écran, puis s'allonge vers
+ * la droite à mesure qu'on y défile : on ne bute jamais sur sa dernière semaine.
+ * Pour remonter le temps, c'est la flèche de gauche.
+ */
 export function Grille({
   debut,
-  nb,
+  nb: nbVisible,
   courant,
   lignes,
   enteteColonne,
   vide,
+  infini = false,
 }: {
   debut: Lundi;
   nb: number;
@@ -132,18 +148,32 @@ export function Grille({
   lignes: LigneGrille[];
   enteteColonne: string;
   vide?: ReactNode;
+  infini?: boolean;
 }) {
+  const [nbEtendu, setNbEtendu] = useState(nbVisible + PAS);
+  const nb = infini ? nbEtendu : nbVisible;
+  const defile = useRef<HTMLDivElement>(null);
+  // Moins d'un écran avant le bord droit : on ajoute des semaines. Une seule fois par rendu,
+  // même si le navigateur envoie dix événements de défilement avant qu'il arrive.
+  const allonger = useCallback(() => {
+    const el = defile.current;
+    if (!infini || !el) return;
+    if (el.scrollWidth - el.scrollLeft - el.clientWidth < el.clientWidth) setNbEtendu((n) => (n === nbEtendu ? n + PAS : n));
+  }, [infini, nbEtendu]);
+  useEffect(allonger, [allonger]);
+
+  const colonneSemaine = piste(nbVisible, infini);
   const lundis = semaines(debut, nb);
   const fin = lundis[nb - 1];
-  const dense = nb > SEUIL_DENSE;
+  const dense = !infini && nb > SEUIL_DENSE;
   const colonne = (lundi: string) => ecartSemaines(debut, lundi) + 2; // la colonne 1 est celle des noms
   const iCourant = lundis.indexOf(courant);
 
   return (
-    <div className="shrink-0 overflow-x-auto rounded-xl border border-bord-2 bg-surface">
-      <div className="relative min-w-[64rem]">
+    <div ref={defile} onScroll={infini ? allonger : undefined} className={`shrink-0 overflow-x-auto rounded-xl border border-bord-2 bg-surface ${infini ? "@container" : ""}`}>
+      <div className={`relative ${infini ? "w-max min-w-full" : "min-w-[64rem]"}`}>
         {/* Le fond : un trait par semaine (par mois quand la grille est dense), et la semaine en cours surlignée. */}
-        <div aria-hidden className="pointer-events-none absolute inset-0 grid" style={gabarit(nb)}>
+        <div aria-hidden className="pointer-events-none absolute inset-0 grid" style={gabarit(nb, colonneSemaine)}>
           <div />
           {lundis.map((l, i) => {
             const trait = !dense || i === 0 || mois(l) !== mois(lundis[i - 1]);
@@ -151,7 +181,7 @@ export function Grille({
           })}
         </div>
 
-        {dense ? <EnteteMois lundis={lundis} enteteColonne={enteteColonne} /> : <EnteteSemaines lundis={lundis} iCourant={iCourant} enteteColonne={enteteColonne} />}
+        {dense ? <EnteteMois lundis={lundis} enteteColonne={enteteColonne} colonne={colonneSemaine} /> : <EnteteSemaines lundis={lundis} iCourant={iCourant} enteteColonne={enteteColonne} colonne={colonneSemaine} />}
 
         {lignes.length === 0 && vide ? <div className="relative px-4 py-14 text-center">{vide}</div> : null}
 
@@ -208,7 +238,7 @@ export function Grille({
               ));
           } else if (b) {
             barre = (
-              <div className={`self-center px-3 text-[12.5px] text-texte-faible ${b.fin < debut ? "text-left" : "text-right"}`} style={{ gridColumn: "2 / -1", gridRow: 1 }}>
+              <div className={`self-center px-3 text-[12.5px] text-texte-faible ${b.fin < debut || infini ? "text-left" : "text-right"}`} style={{ gridColumn: "2 / -1", gridRow: 1 }}>
                 {b.fin < debut ? `← terminé le ${dateLisible(b.fin)}` : `commence le ${dateLisible(b.debut)} →`}
               </div>
             );
@@ -222,7 +252,7 @@ export function Grille({
           }
 
           return (
-            <div key={ligne.cle} className={`group/ligne relative grid border-b border-bord-faible last:border-b-0 ${hauteur} ${ligne.attenue ? "opacity-55 hover:opacity-100" : ""}`} style={gabarit(nb)}>
+            <div key={ligne.cle} className={`group/ligne relative grid border-b border-bord-faible last:border-b-0 ${hauteur} ${ligne.attenue ? "opacity-55 hover:opacity-100" : ""}`} style={gabarit(nb, colonneSemaine)}>
               <div className="sticky left-0 z-20 flex min-w-0 items-center bg-surface px-4" style={{ gridColumn: 1, gridRow: 1 }}>
                 {ligne.entete}
               </div>
