@@ -1,0 +1,24 @@
+web/src/planning/Grille.tsx
+  s_249db29319d998::t_a7337979be8af7 260
+  s_249db29319d998::t_7739758d7934d0 1,3,40-47,69,72,80,96,99,107,133-140,143,148,156,158-170,173,178-179,181,189,246
+web/src/app/(bruno)/planning/page.tsx
+  s_249db29319d998::t_7739758d7934d0 166-167
+web/src/app/(bruno)/planning/[id]/page.tsx
+  s_249db29319d998::t_7739758d7934d0 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8422017c79c51cb92f63a6b2dd8b529f1d5ca27",
+  "prompts": {},
+  "sessions": {
+    "s_249db29319d998": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "203c370d-6863-4515-b9fb-8d51bcb8fecb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Zewed <dewez.antoine2@gmail.com>"
+    }
+  }
+}
